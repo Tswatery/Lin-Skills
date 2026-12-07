@@ -1,0 +1,15 @@
+[submodule "vendor/Supervisor-Skills"]
+	path = vendor/Supervisor-Skills
+	url = https://github.com/HKUSTDial/Supervisor-Skills.git
+[submodule "vendor/modern-web-guidance"]
+	path = vendor/modern-web-guidance
+	url = https://github.com/GoogleChrome/modern-web-guidance.git
+[submodule "vendor/vercel-skills"]
+	path = vendor/vercel-skills
+	url = https://github.com/vercel-labs/skills.git
+[submodule "vendor/rea"]
+	path = vendor/rea
+	url = https://github.com/morluto/rea.git
+[submodule "vendor/wechat-article-to-markdown"]
+	path = vendor/wechat-article-to-markdown
+	url = https://github.com/jackwener/wechat-article-to-markdown.git
