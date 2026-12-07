@@ -1,6 +1,6 @@
 # Lin-Skills
 
-个人 Agent Skills 管理仓库：将**个人原创/持续打磨的品味技能**与**开源上游技能（Git Submodules）**分层管理，并一键同步到 `~/.agents/skills/` 以及 Claude Code、Codex、Gemini/Antigravity 三端。
+个人 Agent Skills 管理仓库：将**个人原创/持续打磨的品味技能**与**开源上游技能**（Git Submodules）分层管理，并一键同步到 `~/.agents/skills/` 以及 Claude Code、Codex、Gemini/Antigravity 三端。
 
 ## 目录结构
 
