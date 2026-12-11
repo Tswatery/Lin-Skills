@@ -77,4 +77,9 @@ link_skill "reverse-engineer-anything" "$REPO_DIR/vendor/rea/.agents/skills/reve
 # 5. jackwener/wechat-article-to-markdown
 link_skill "wechat-article-to-markdown" "$REPO_DIR/vendor/wechat-article-to-markdown"
 
+# 7. backnotprop/pstack (selected skills + teach deps: how, why)
+for s in reframe unslop technical-writing teach how why; do
+  link_skill "$s" "$REPO_DIR/vendor/pstack/skills/$s"
+done
+
 echo "==> Done. All managed skills synced to ~/.agents/skills and Claude/Codex/Gemini."

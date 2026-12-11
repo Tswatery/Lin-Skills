@@ -1,0 +1,75 @@
+{"type": "meta", "source": "guolab-226 /home/xfl/AoA/exp/v0.5/runtime/*/{startup-ready,monitor-done,results/collect-error.txt,results/case.log}; host rows are sparse observations, not continuous telemetry", "date": "2026-12-10", "cores": 104}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H1-r1-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H1-r2-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H1-r3-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H2-r1-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H2-r2-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H2-r3-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H3-r1-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H3-r2-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H3-r3-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H4-r1-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H4-r2-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H4-r3-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H5-r1-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H5-r2-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H5-r3-1"}
+{"ts": 1796899759.0, "type": "dispatch_request", "trial": "H6-r1-1"}
+{"ts": 1796899862.0, "type": "end", "trial": "H2-r2-1", "infra_failure": false, "cause": "OpenClaw returned HTTP 400 (upstream)"}
+{"ts": 1796899866.0, "type": "dispatch_request", "trial": "H6-r2-1"}
+{"ts": 1796899894.0, "type": "end", "trial": "H1-r2-1", "infra_failure": false, "cause": "ended early"}
+{"ts": 1796899961.0, "type": "end", "trial": "H5-r1-1", "infra_failure": false, "cause": "ended early"}
+{"ts": 1796899964.0, "type": "dispatch_request", "trial": "H5-r1-2"}
+{"ts": 1796900060.0, "type": "dispatch_request", "trial": "H2-r2-2"}
+{"ts": 1796901087.0, "type": "end", "trial": "H2-r3-1", "infra_failure": false, "cause": "OpenClaw returned HTTP 400 (upstream)"}
+{"ts": 1796901493.0, "type": "dispatch_request", "trial": "H6-r3-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "V1-r1-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "V1-r2-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "V1-r3-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "V2-r2-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "V2-r3-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "H7-r1-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "H7-r2-1"}
+{"ts": 1796901653.0, "type": "dispatch_request", "trial": "H7-r3-1"}
+{"ts": 1796901654.0, "type": "dispatch_request", "trial": "V2-r1-1"}
+{"ts": 1796902042.0, "type": "end", "trial": "H1-r3-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H3-r1-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H3-r2-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H3-r3-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H4-r1-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H4-r2-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H4-r3-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H5-r2-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H5-r3-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H6-r1-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H6-r2-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H2-r2-2", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902042.0, "type": "end", "trial": "H5-r1-2", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902043.0, "type": "end", "trial": "H1-r1-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902043.0, "type": "end", "trial": "H2-r1-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902043.0, "type": "end", "trial": "H6-r3-1", "infra_failure": true, "cause": "guest vsock TimeoutError during HDD overload"}
+{"ts": 1796902049.0, "type": "dispatch_request", "trial": "V3-r1-1"}
+{"ts": 1796902049.0, "type": "dispatch_request", "trial": "V3-r2-1"}
+{"ts": 1796902049.0, "type": "dispatch_request", "trial": "V3-r3-1"}
+{"ts": 1796902200.0, "type": "host", "load_per_core": 2.980769230769231, "note": "SSH handshake stalled; load1~310; 16 disk-copy + 10 firecracker in D state"}
+{"ts": 1796902440.0, "type": "host", "load_per_core": 0.4423076923076923, "iowait_pct": 25.0, "note": "load1 46, 28 tasks waiting IO, wa~25%"}
+{"ts": 1796902587.0, "type": "dispatch_request", "trial": "H2-r2-3"}
+{"ts": 1796902587.0, "type": "dispatch_request", "trial": "V3-r2-2"}
+{"ts": 1796902587.0, "type": "dispatch_request", "trial": "V3-r3-2"}
+{"ts": 1796902594.0, "type": "dispatch_request", "trial": "H7-r1-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H1-r1-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H1-r3-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H2-r1-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H3-r1-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H3-r2-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H3-r3-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H4-r1-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H4-r2-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H4-r3-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H5-r1-3"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H5-r2-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H5-r3-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H6-r1-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H6-r2-2"}
+{"ts": 1796902684.0, "type": "dispatch_request", "trial": "H6-r3-2"}
+{"ts": 1796903025.0, "type": "host", "load_per_core": 0.15644230769230769, "iowait_pct": 6.0, "note": "load1 16, wa~6%"}

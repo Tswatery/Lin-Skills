@@ -1,0 +1,12 @@
+# 复制本文件为同目录下的 config.yaml 并填入你自己的配置
+# config.yaml 已被 .gitignore 忽略，不会提交到公开仓库
+
+grok:
+  # 支持 xAI /v1/responses 与 x_search 服务端工具的 OpenAI 兼容端点（不含末尾 /responses）
+  base_url: "https://api.x.ai/v1"
+  # 你的 API Key（也可通过环境变量 X_READER_API_KEY 传入）
+  api_key: "sk-your-api-key-here"
+  # 支持 x_search 的 Grok 模型名称（也可通过环境变量 X_READER_MODEL 覆盖）
+  model: "grok-4.7"
+  # 请求超时时间（秒）
+  timeout_seconds: 90
