@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导入记录</title>
+<link rel="stylesheet" href="components.css">
+<style>
+  :root { --bg: #f5f6f8; }
+  body { margin: 0; background: var(--bg); }
+  main { max-width: 680px; padding: clamp(24px,8vh,80px) 16px; margin: auto; }
+</style>
+<main class="pui">
+  <div class="stack">
+    <header class="bar"><h1>导入记录</h1><span class="muted">示例数据</span></header>
+    <label class="field">文件名或状态
+      <input type="search" aria-controls="results">
+    </label>
+    <div class="bar"><output aria-live="polite">4 条记录</output><button type="button" disabled>清除筛选</button></div>
+    <div class="frame" id="results">
+      <div class="list">
+        <details>
+          <summary><span><strong>华东地区月度订单汇总.csv</strong><span class="muted">导入完成</span></span>
+            <span class="value"><strong>1,284,506</strong>行</span></summary>
+          <p class="note">目标表 · 订单</p>
+        </details>
+        <details>
+          <summary><span><strong>warehouse_reconciliation_20261221_batch_00047.csv</strong><span class="muted">等待解析</span></span>
+            <span class="value"><strong>待统计</strong>行数</span></summary>
+          <p class="note">目标表 · 仓库对账</p>
+        </details>
+        <details>
+          <summary><span><strong>退货清单.csv</strong><span class="muted">空文件</span></span>
+            <span class="value"><strong>0</strong>行</span></summary>
+          <p class="note">仅含表头</p>
+        </details>
+        <details>
+          <summary><span><strong>门店库存.csv</strong><span class="muted">导入完成</span></span>
+            <span class="value"><strong>86</strong>行</span></summary>
+          <p class="note">目标表 · 门店库存</p>
+        </details>
+        <p class="empty" hidden>无匹配记录</p>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+  const root = document.querySelector('.pui');
+  const search = root.querySelector('input');
+  const reset = root.querySelector('button');
+  const rows = [...root.querySelectorAll('details')];
+  function filterRows() {
+    const query = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of rows) {
+      const text = row.querySelector('summary > span').textContent;
+      row.hidden = !text.toLowerCase().includes(query);
+      if (!row.hidden) count++;
+    }
+    root.querySelector('output').textContent = count + ' 条记录';
+    root.querySelector('.empty').hidden = count > 0;
+    reset.disabled = !search.value;
+  }
+  search.addEventListener('input', filterRows);
+  reset.addEventListener('click', () => {
+    search.value = '';
+    filterRows();
+    search.focus();
+  });
+  filterRows();
+</script>
+</html>

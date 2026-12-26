@@ -1,0 +1,53 @@
+/* 只作用于 .pui 内部。优先继承宿主语义变量，浅色值用于独立示例。 */
+.pui {
+  --p-ink: var(--text-primary, #1f2329);
+  --p-muted: var(--text-secondary, #59606b);
+  --p-line: var(--border, #dce0e2);
+  --p-action: var(--accent, #00664e);
+  --p-paper: var(--surface, #fff);
+  --p-pad: 8px;
+  --p-radius: 10px;
+  color: var(--p-ink);
+  font: 14px/1.6 system-ui, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  accent-color: var(--p-action);
+}
+.pui *, .pui *::before, .pui *::after { box-sizing: border-box; }
+.pui :focus-visible { outline: 2px solid var(--p-action); outline-offset: 2px; }
+.pui .stack { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+.pui .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; justify-content: space-between; }
+.pui h1 { font-size: 20px; line-height: 1.4; margin: 0; }
+.pui .muted { color: var(--p-muted); }
+.pui .field { display: grid; gap: 4px; min-width: 0; }
+.pui input[type=search], .pui button {
+  min-height: 44px; min-width: 0; padding: 8px 16px;
+  font: inherit; color: inherit; background: var(--p-paper);
+  border: 1px solid var(--p-muted); border-radius: var(--p-radius);
+}
+.pui button, .pui summary { cursor: pointer; }
+.pui button:hover:not(:disabled) { border-color: var(--p-action); color: var(--p-action); }
+.pui button:disabled { cursor: default; color: var(--p-muted); border-color: var(--p-line); }
+.pui .frame { background: var(--p-line); padding: var(--p-pad); border-radius: calc(var(--p-radius) + var(--p-pad)); }
+.pui .list { border-radius: var(--p-radius); background: var(--p-paper); }
+.pui details:not([hidden]) ~ details:not([hidden]) { border-top: 1px solid var(--p-line); }
+.pui summary {
+  display: grid; grid-template-columns: minmax(0,1fr) auto 8px;
+  align-items: center; gap: 16px; padding: 16px; list-style: none;
+  border-radius: var(--p-radius);
+}
+.pui summary::-webkit-details-marker { display: none; }
+.pui summary:focus-visible { outline-offset: -3px; }
+.pui summary:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.pui summary::after {
+  content: ""; width: 8px; height: 8px; border: solid currentColor;
+  border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+.pui details[open] summary::after { transform: rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .pui summary::after { transition: transform 140ms ease-out; }
+}
+.pui summary strong { display: block; font-size: 16px; font-weight: 600; }
+.pui .value { text-align: right; max-width: 12ch; }
+.pui .note { margin: 0; padding: 0 16px 16px; }
+.pui .empty { margin: 0; padding: 24px 16px; }
