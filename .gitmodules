@@ -16,3 +16,6 @@
 [submodule "vendor/pstack"]
 	path = vendor/pstack
 	url = https://github.com/backnotprop/pstack.git
+[submodule "vendor/baoyu-skills"]
+	path = vendor/baoyu-skills
+	url = https://github.com/JimLiu/baoyu-skills.git

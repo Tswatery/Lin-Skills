@@ -16,6 +16,7 @@
   - `vercel-skills`（[vercel-labs/skills](https://github.com/vercel-labs/skills)）：`find-skills`
   - `rea`（[morluto/rea](https://github.com/morluto/rea)）：`reverse-engineer-anything`
   - `wechat-article-to-markdown`（[jackwener/wechat-article-to-markdown](https://github.com/jackwener/wechat-article-to-markdown)）：微信公众号文章抓取转 Markdown
+  - `baoyu-skills`（[JimLiu/baoyu-skills](https://github.com/JimLiu/baoyu-skills)）：宝玉开源内容创作与自动化技能合集（22 个 `baoyu-*` 技能，含配图、信息图、幻灯片、翻译、多平台发布与抓取等）
   - `pstack`（[backnotprop/pstack](https://github.com/backnotprop/pstack)）：按需精选 `reframe`、`unslop`、`technical-writing`、`teach`（含依赖 `how`、`why`）
 - `install.sh`：一键安装与更新软链接脚本（保留本地私有技能与宿主自带技能，不误删）
 

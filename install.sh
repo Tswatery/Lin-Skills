@@ -82,4 +82,10 @@ for s in reframe unslop technical-writing teach how why; do
   link_skill "$s" "$REPO_DIR/vendor/pstack/skills/$s"
 done
 
+# 8. JimLiu/baoyu-skills
+for d in "$REPO_DIR"/vendor/baoyu-skills/skills/*; do
+  [[ -d "$d" && -f "$d/SKILL.md" ]] || continue
+  link_skill "$(basename "$d")" "$d"
+done
+
 echo "==> Done. All managed skills synced to ~/.agents/skills and Claude/Codex/Gemini."
