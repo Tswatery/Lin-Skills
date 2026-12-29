@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import statistics
@@ -46,6 +47,11 @@ class GuardConfig:
     disk_util_red: float = 95.0
     disk_util_warn: float = 80.0
     disk_await_red_ms: float = 200.0
+    # On multi-disk shared hosts (e.g. NVMe work_dir + slow HDD /home), set True so host-wide
+    # I/O PSI only triggers when the work disk itself shows non-trivial load.
+    psi_require_work_disk_busy: bool = False
+    work_disk_busy_util_pct: float = 40.0
+    work_disk_busy_await_ms: float = 5.0
     # Fallback only when PSI is unavailable (e.g. non-Linux, old kernels).
     iowait_red_pct: float = 25.0
     iowait_warn_pct: float = 15.0
@@ -58,6 +64,8 @@ class GuardConfig:
     # disconnects, provider 5xx). An agent that fails its task is a valid result, not a failure.
     infra_failure_break_rate: float = 0.30
     infra_failure_min_attempts: int = 4
+    # Set False for heterogeneous/high-variance agentic workloads where goodput naturally fluctuates.
+    enable_goodput_knee: bool = True
     goodput_gain_min_ratio: float = 0.08
     warmup_sec: float = 180.0  # measured N=1 cold-start-to-steady-state time
     min_soak_samples: int = 2
@@ -133,6 +141,7 @@ class ConcurrencyController:
         self.samples_since_change = 0
         self.window: List[Tuple[float, float]] = []  # (ts, goodput) after warmup at this level
         self.baseline_goodput: Optional[float] = None  # mean goodput at the previous level
+        self.baseline_concurrency: Optional[int] = None
         self.knee: Optional[int] = None
         self.knee_ts: Optional[float] = None
         self.probing_from: Optional[int] = None
@@ -147,12 +156,21 @@ class ConcurrencyController:
         self.samples_since_change = 0
         self.window = []
 
+    def _work_disk_busy(self, s: Sample) -> bool:
+        c = self.cfg
+        if not c.psi_require_work_disk_busy:
+            return True
+        if s.disk_util_pct is None and s.disk_await_ms is None:
+            return True
+        return ((s.disk_util_pct is not None and s.disk_util_pct >= c.work_disk_busy_util_pct)
+                or (s.disk_await_ms is not None and s.disk_await_ms >= c.work_disk_busy_await_ms))
+
     def red_signals(self, s: Sample) -> List[Tuple[str, str]]:
         c, reds = self.cfg, []
         if s.io_full_avg10 is not None:
-            if s.io_full_avg10 >= c.io_full_red:
+            if s.io_full_avg10 >= c.io_full_red and self._work_disk_busy(s):
                 reds.append(("disk_io", f"PSI io full avg10={s.io_full_avg10:.1f}% >= {c.io_full_red}%"))
-        elif s.iowait_pct >= c.iowait_red_pct:
+        elif s.iowait_pct >= c.iowait_red_pct and self._work_disk_busy(s):
             reds.append(("disk_io", f"iowait={s.iowait_pct:.1f}% >= {c.iowait_red_pct}% (PSI unavailable)"))
         if s.disk_util_pct is not None and s.disk_await_ms is not None:
             if s.disk_util_pct >= c.disk_util_red and s.disk_await_ms >= c.disk_await_red_ms:
@@ -174,9 +192,9 @@ class ConcurrencyController:
     def warn_signals(self, s: Sample) -> List[Tuple[str, str]]:
         c, warns = self.cfg, []
         if s.io_full_avg10 is not None:
-            if s.io_full_avg10 >= c.io_full_warn:
+            if s.io_full_avg10 >= c.io_full_warn and self._work_disk_busy(s):
                 warns.append(("disk_io", f"PSI io full avg10={s.io_full_avg10:.1f}% in caution band"))
-        elif s.iowait_pct >= c.iowait_warn_pct:
+        elif s.iowait_pct >= c.iowait_warn_pct and self._work_disk_busy(s):
             warns.append(("disk_io", f"iowait={s.iowait_pct:.1f}% in caution band"))
         if s.disk_util_pct is not None and s.disk_util_pct >= c.disk_util_warn:
             warns.append(("disk_io", f"work disk util={s.disk_util_pct:.0f}% in caution band"))
@@ -194,6 +212,7 @@ class ConcurrencyController:
             self.circuit_open = True
             self.target = c.min_concurrency
             self.knee, self.probing_from = None, None
+            self.baseline_goodput, self.baseline_concurrency = None, None
             self._reset_level(s.ts)
             return self._decision(
                 "circuit_break", 0,
@@ -206,6 +225,7 @@ class ConcurrencyController:
         if reds:
             self.target = max(c.min_concurrency, s.concurrency // 2)
             self.knee, self.knee_ts, self.probing_from = self.target, s.ts, None
+            self.baseline_goodput, self.baseline_concurrency = None, None
             self._reset_level(s.ts)
             return self._decision("backoff", self.target, [m for _, m in reds],
                                   bottleneck=reds[0][0], warnings=liveness)
@@ -214,6 +234,7 @@ class ConcurrencyController:
         if self.circuit_open:
             self.circuit_open = False
             self.target = c.min_concurrency
+            self.baseline_goodput, self.baseline_concurrency = None, None
             self._reset_level(s.ts)
 
         # 3. Soak window: must cover a full cold-start-to-steady-state period.
@@ -237,16 +258,27 @@ class ConcurrencyController:
         mean_gp = statistics.fmean(g for _, g in self.window) if self.window else None
 
         # 5. Knee detection on WINDOW-AVERAGED goodput (single samples are too noisy).
-        if mean_gp is not None and self.baseline_goodput:
+        # Only compare when goodput knee is enabled AND we actually reached a higher concurrency
+        # level than the baseline (prevents cross-level false knees after trials drain/backoff).
+        can_compare_knee = (
+            c.enable_goodput_knee
+            and mean_gp is not None
+            and self.baseline_goodput
+            and (self.baseline_concurrency is None or self.target > self.baseline_concurrency)
+            and s.concurrency >= self.target
+        )
+        if can_compare_knee:
             gain = (mean_gp - self.baseline_goodput) / self.baseline_goodput
             if gain < c.goodput_gain_min_ratio:
                 # The extra trials bought no throughput: fall back to the last level that still scaled.
                 knee = (self.probing_from if self.probing_from is not None
                         else max(c.min_concurrency, self.target - c.ramp_step))
+                prev_gp = self.baseline_goodput
                 self.knee, self.knee_ts, self.probing_from = knee, s.ts, None
+                self.baseline_goodput, self.baseline_concurrency = None, None
                 self.target = knee
                 return self._decision("hold", knee,
-                                      [f"knee: mean goodput {self.baseline_goodput:.2f}->{mean_gp:.2f} "
+                                      [f"knee: mean goodput {prev_gp:.2f}->{mean_gp:.2f} "
                                        f"(+{gain:.1%} < {c.goodput_gain_min_ratio:.0%}); hold at {knee}"],
                                       bottleneck="goodput_knee", warnings=liveness)
             self.probing_from = None
@@ -268,6 +300,7 @@ class ConcurrencyController:
         # 7. All green, soak done, goodput still scaling (or not yet measured) -> additive increase.
         if mean_gp is not None:
             self.baseline_goodput = mean_gp
+            self.baseline_concurrency = max(self.target, s.concurrency)
         self.target = min(c.max_concurrency, self.target + c.ramp_step)
         self._reset_level(s.ts)
         reasons = ["all checks green after soak; add one trial, staggered"]
@@ -283,11 +316,56 @@ class ConcurrencyController:
 GATE_ALLOW, GATE_WAIT, GATE_STALE, GATE_CIRCUIT = 0, 10, 20, 30
 
 
+def host_boot_id() -> Optional[str]:
+    """Identify this Linux boot independently of PID reuse and wall clock changes."""
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip() or None
+    except OSError:
+        return None
+
+
+def heartbeat_problem(state: Optional[Dict[str, Any]], now: float, stale_sec: float) -> Optional[str]:
+    if not isinstance(state, dict) or not state:
+        return "guard state file missing or unreadable"
+    try:
+        age = now - float(state["heartbeat_ts"])
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return "invalid guard heartbeat"
+    if not math.isfinite(age) or age < 0:
+        return "invalid or future guard heartbeat"
+    if age > stale_sec:
+        return f"guard heartbeat stale for {age:.0f}s"
+    # Off-host readers cannot compare their own boot ID to the monitored machine.
+    if state.get("boot_id") and state.get("host") == platform.node():
+        current = host_boot_id()
+        if not current or state["boot_id"] != current:
+            return "guard heartbeat belongs to another boot or boot identity is unavailable"
+    return None
+
+
+def recovery_action(*, active: Optional[bool], verified_result: bool, partial_result: bool,
+                    attempt_boot_id: Optional[str], current_boot_id: Optional[str],
+                    replay_safe: bool = False) -> str:
+    """Classify one attempt without changing files, launching work or consuming retries."""
+    if verified_result:
+        return "keep_result"
+    if active is True:
+        return "keep_running"
+    if active is not False or partial_result:
+        return "review"
+    if not attempt_boot_id or not current_boot_id:
+        return "review"
+    if attempt_boot_id == current_boot_id:
+        return "check_exit"
+    return "requeue" if replay_safe else "review"
+
+
 def gate_decision(state: Optional[Dict[str, Any]], running: int, last_dispatch_ts: Optional[float],
                   now: float, stale_sec: float = 60.0,
                   last_infra_failure_ts: Optional[float] = None) -> Tuple[int, str]:
-    if not state or now - float(state.get("heartbeat_ts", 0.0)) > stale_sec:
-        return GATE_STALE, "guard heartbeat missing or stale: do not dispatch (host may be wedged)"
+    problem = heartbeat_problem(state, now, stale_sec)
+    if problem:
+        return GATE_STALE, problem
     if last_infra_failure_ts is not None and float(state.get("heartbeat_ts", 0.0)) <= last_infra_failure_ts:
         return GATE_WAIT, "an infra failure happened after the last guard sample: wait for a fresh sample"
     d = state.get("decision", {})
@@ -337,11 +415,9 @@ def physical_cap(running: int, mem_available_gib: float, reserve_gib: float, per
 
 def alerts_from_state(state: Optional[Dict[str, Any]], now: float, stale_sec: float = 60.0) -> List[Tuple[str, str]]:
     """Problems that need a human or an agent wake-up. Empty list means healthy."""
-    if not state:
-        return [("CRITICAL", "guard state file missing or unreadable")]
-    age = now - float(state.get("heartbeat_ts", 0.0))
-    if age > stale_sec:
-        return [("CRITICAL", f"guard heartbeat stale for {age:.0f}s: host may be wedged or daemon died")]
+    problem = heartbeat_problem(state, now, stale_sec)
+    if problem:
+        return [("CRITICAL", problem)]
     d = state.get("decision", {})
     out: List[Tuple[str, str]] = []
     if d.get("action") == "circuit_break":
@@ -469,6 +545,7 @@ def run_daemon(args: argparse.Namespace) -> None:
     cfg = load_config(args.config, warmup_sec=args.warmup_sec)
     ctrl = ConcurrencyController(cfg, initial_concurrency=args.current_concurrency)
     state_file, metrics_file = Path(args.state_file), Path(args.metrics_file) if args.metrics_file else None
+    boot_id = host_boot_id()
     dev = resolve_block_device(args.work_dir)
     rotational = None
     if dev:
@@ -515,7 +592,7 @@ def run_daemon(args: argparse.Namespace) -> None:
             **fieldsd)
         decision = ctrl.evaluate(sample)
         _atomic_write_json(state_file, {
-            "heartbeat_ts": now, "host": platform.node(), "work_dir": args.work_dir,
+            "heartbeat_ts": now, "host": platform.node(), "boot_id": boot_id, "work_dir": args.work_dir,
             "work_disk": dev, "work_disk_rotational": rotational, "psi_available": psi_io is not None,
             "sample": asdict(sample), "decision": asdict(decision),
         })
@@ -614,11 +691,13 @@ def main() -> None:
             state = json.loads(Path(a.state_file).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             state = None
-        age = time.time() - float(state.get("heartbeat_ts", 0)) if state else float("inf")
-        ok = age <= a.stale_sec
-        print(f"{'OK' if ok else 'CRITICAL'}: heartbeat age {age:.0f}s; action="
-              f"{(state or {}).get('decision', {}).get('action')}")
-        raise SystemExit(0 if ok else 2)
+        now = time.time()
+        problem = heartbeat_problem(state, now, a.stale_sec)
+        if problem:
+            print(f"CRITICAL: {problem}")
+            raise SystemExit(2)
+        age = now - float(state["heartbeat_ts"])
+        print(f"OK: heartbeat age {age:.0f}s; action={state.get('decision', {}).get('action')}")
 
 
 if __name__ == "__main__":

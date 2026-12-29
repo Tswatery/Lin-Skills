@@ -226,5 +226,49 @@ class RealIncidentReplay(unittest.TestCase):
         self.assertEqual((d.action, d.recommended_concurrency), ("backoff", 8))
 
 
+class TemplateFlexibilityRegressionTests(unittest.TestCase):
+    """Regression tests from real guolab-226 multi-disk and heterogeneous agent runs (2026-12-11/12)."""
+
+    def test_backoff_clears_baseline_goodput_preventing_cross_level_false_knee(self):
+        cfg = GuardConfig(warmup_sec=60, min_soak_samples=2, max_concurrency=8)
+        ctrl = ConcurrencyController(cfg, initial_concurrency=4)
+        # Establish baseline at concurrency=4 (goodput=3.80), then ramp to 5
+        ctrl.evaluate(Sample(ts=0, concurrency=4, goodput=3.80))
+        ctrl.evaluate(Sample(ts=65, concurrency=4, goodput=3.80))
+        d = ctrl.evaluate(Sample(ts=75, concurrency=4, goodput=3.80))
+        self.assertEqual((d.action, d.recommended_concurrency), ("ramp_up", 5))
+        # A red signal backs off 4 -> 2; baseline_goodput must be cleared so 2-trial goodput
+        # (3.23) is never compared against the stale 4-trial baseline (3.80) to lock at 1.
+        d = ctrl.evaluate(Sample(ts=90, concurrency=4, load_per_core=2.0, goodput=3.23))
+        self.assertEqual((d.action, d.recommended_concurrency), ("backoff", 2))
+        self.assertIsNone(ctrl.baseline_goodput)
+        # After soak at concurrency=2 (still green), must NOT falsely drop to 1
+        ctrl.evaluate(Sample(ts=160, concurrency=2, goodput=3.23))
+        d = ctrl.evaluate(Sample(ts=170, concurrency=2, goodput=3.23))
+        self.assertNotEqual(d.recommended_concurrency, 1)
+
+    def test_disable_goodput_knee_for_heterogeneous_agent_workloads(self):
+        cfg = GuardConfig(warmup_sec=60, min_soak_samples=2, max_concurrency=8, enable_goodput_knee=False)
+        ctrl = ConcurrencyController(cfg, initial_concurrency=2)
+        ctrl.evaluate(Sample(ts=0, concurrency=2, goodput=5.0))
+        ctrl.evaluate(Sample(ts=65, concurrency=2, goodput=5.0))
+        d = ctrl.evaluate(Sample(ts=75, concurrency=2, goodput=5.0))
+        self.assertEqual((d.action, d.recommended_concurrency), ("ramp_up", 3))
+        # Goodput drops due to heterogeneous task mix, but hardware & API are green -> keep ramping
+        ctrl.evaluate(Sample(ts=145, concurrency=3, goodput=2.1))
+        d = ctrl.evaluate(Sample(ts=155, concurrency=3, goodput=2.2))
+        self.assertEqual((d.action, d.recommended_concurrency), ("ramp_up", 4))
+
+    def test_multi_disk_psi_isolation_ignores_other_disk_noise(self):
+        cfg = GuardConfig(io_full_red=12.0, io_full_warn=7.0, psi_require_work_disk_busy=True)
+        ctrl = ConcurrencyController(cfg, initial_concurrency=4)
+        # Another disk (e.g. /home HDD scan) drives host PSI to 15.3%, while NVMe work disk is idle
+        d = ctrl.evaluate(Sample(ts=0, concurrency=4, io_full_avg10=15.3, disk_util_pct=10.0, disk_await_ms=1.4))
+        self.assertNotEqual(d.action, "backoff")
+        # When the work disk itself is busy, PSI red signal still triggers backoff
+        d2 = ctrl.evaluate(Sample(ts=10, concurrency=4, io_full_avg10=15.3, disk_util_pct=88.0, disk_await_ms=25.0))
+        self.assertEqual(d2.action, "backoff")
+
+
 if __name__ == "__main__":
     unittest.main()
